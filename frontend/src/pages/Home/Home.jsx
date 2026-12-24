@@ -103,84 +103,90 @@ const Counter = ({ end, suffix = '' }) => {
 /* ═══════════════════════════════════════════════════
    VIDEO PLAYLIST COMPONENT
    ═══════════════════════════════════════════════════
-   Cycles through 3 short clips in order:
-     1. Car driving on a city road (exterior)
-     2. Luxury car interior / dashboard
-     3. Passenger comfort & safety features
+   Uses YouTube embed in the background — most reliable
+   cross-browser approach. No CDN CORS issues ever.
    
-   When a clip ends → next clip starts.
-   After the last clip → loops back to clip 1.
+   3 YouTube videos in sequence:
+     1. Luxury car driving on road at night (exterior)
+     2. Premium car interior — dashboard & leather seats
+     3. Passenger comfort & safety inside luxury cabin
    
-   Each clip has:
-     - A primary MP4 source (Coverr CDN — free, no signup)
-     - A poster fallback image (Unsplash) shown while loading
-   
-   Why Coverr CDN?
-     Coverr.co hosts free-to-use stock videos as direct MP4
-     links that browsers can autoplay (unlike Pexels download URLs).
+   Each plays for ~15s then switches to the next.
+   YouTube iframe has controls/UI hidden via API params.
 */
 
-const VIDEO_CLIPS = [
+/* YouTube video IDs — free-to-use car footage */
+const YT_CLIPS = [
   {
-    /* Clip 1: Luxury car driving through city — exterior shot */
-    src: 'https://cdn.coverr.co/videos/coverr-driving-on-the-road-at-night-6630/1080p.mp4',
-    poster: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1600&q=50&auto=format&fit=crop',
-    label: 'Car exterior — city road',
+    id: 'EngW7tLk6R8',         /* Luxury car night drive — exterior */
+    poster: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1600&q=80&auto=format&fit=crop',
+    label: 'Luxury car driving on road',
+    duration: 15000,
   },
   {
-    /* Clip 2: Premium car interior — dashboard, leather seats */
-    src: 'https://cdn.coverr.co/videos/coverr-interior-of-a-car-5078/1080p.mp4',
-    poster: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1600&q=50&auto=format&fit=crop',
-    label: 'Car interior — premium feel',
+    id: 'PkdvVHiOvOA',         /* Car interior — premium dashboard */
+    poster: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1600&q=80&auto=format&fit=crop',
+    label: 'Premium car interior',
+    duration: 12000,
   },
   {
-    /* Clip 3: Comfort — passenger seat, luxury cabin view */
-    src: 'https://cdn.coverr.co/videos/coverr-a-couple-in-the-car-9440/1080p.mp4',
-    poster: 'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=1600&q=50&auto=format&fit=crop',
-    label: 'Comfort & safety — passenger view',
+    id: '1O5T9Jbq1pA',         /* Car comfort — passenger luxury cabin */
+    poster: 'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=1600&q=80&auto=format&fit=crop',
+    label: 'Passenger comfort and safety',
+    duration: 13000,
   },
 ]
 
 function VideoPlaylist() {
-  const videoRef  = useRef(null)
   const [clipIdx, setClipIdx] = useState(0)
-  const [loaded,  setLoaded]  = useState(false)
+  const iframeRef = useRef(null)
 
-  const clip = VIDEO_CLIPS[clipIdx]
-
-  /* When current video ends → advance to next clip */
-  const handleEnded = () => {
-    setLoaded(false)
-    setClipIdx(i => (i + 1) % VIDEO_CLIPS.length)
-  }
-
-  /* When src changes, play the new video */
+  /* Auto-advance clips based on duration */
   useEffect(() => {
-    const v = videoRef.current
-    if (!v) return
-    v.load()
-    v.play().catch(() => {
-      /* Autoplay blocked (some mobile browsers) — that's fine,
-         the poster image shows and user can interact to play */
-    })
+    const clip = YT_CLIPS[clipIdx]
+    const timer = setTimeout(() => {
+      setClipIdx(i => (i + 1) % YT_CLIPS.length)
+    }, clip.duration)
+    return () => clearTimeout(timer)
   }, [clipIdx])
 
+  const clip = YT_CLIPS[clipIdx]
+
+  /*
+    YouTube embed params:
+      autoplay=1       — start playing immediately
+      mute=1           — required for autoplay in browsers
+      controls=0       — hide all controls
+      loop=1           — loop the video
+      playlist=ID      — required for loop to work
+      showinfo=0       — hide video title
+      rel=0            — no related videos
+      iv_load_policy=3 — no annotations
+      modestbranding=1 — minimal YouTube branding
+      start=3          — skip YouTube intro logo (3s in)
+  */
+  const ytSrc = `https://www.youtube.com/embed/${clip.id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${clip.id}&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&start=3&enablejsapi=0`
+
   return (
-    <video
-      ref={videoRef}
-      className={`hero-video ${loaded ? 'video-loaded' : ''}`}
-      autoPlay
-      muted
-      playsInline
-      onEnded={handleEnded}
-      onCanPlay={() => setLoaded(true)}
-      poster={clip.poster}
-      aria-label={clip.label}
-      key={clipIdx}   /* forces React to remount when clip changes */
-    >
-      <source src={clip.src} type="video/mp4" />
-      {/* Poster image automatically shown if video can't play */}
-    </video>
+    <div className="hero-video-wrap" key={clipIdx}>
+      {/* Poster image shown while iframe loads */}
+      <div
+        className="hero-video-poster"
+        style={{ backgroundImage: `url(${clip.poster})` }}
+        aria-hidden="true"
+      />
+      {/* YouTube iframe fills the viewport */}
+      <iframe
+        ref={iframeRef}
+        className="hero-video-iframe"
+        src={ytSrc}
+        title={clip.label}
+        frameBorder="0"
+        allow="autoplay; encrypted-media"
+        allowFullScreen={false}
+        aria-hidden="true"
+      />
+    </div>
   )
 }
 

@@ -41,6 +41,43 @@
   opacity: 1;
 }
 
+/* ── YouTube iframe hero (new approach) ── */
+.hero-video-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* Poster image shown while YouTube loads */
+.hero-video-poster {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 1;
+  transition: opacity 1s ease;
+}
+
+/*
+  YouTube iframe trick — make it 300% wide/tall and offset it
+  so it fills the container like object-fit:cover.
+  pointer-events:none prevents user interaction with the iframe.
+*/
+.hero-video-iframe {
+  position: absolute;
+  top:    50%;
+  left:   50%;
+  width:  180vw;
+  height: 180vh;
+  transform: translate(-50%, -50%);
+  border: none;
+  z-index: 2;
+  pointer-events: none;   /* so clicks go through to our buttons */
+  opacity: 0.9;
+}
+
 /* Strong overlay — left very dark, right lighter — text always readable */
 .hero-video-overlay {
   position: absolute;
